@@ -5,7 +5,7 @@ import { Shape, ShapeGeometry, type Group } from "three";
 import { islands } from "./islands";
 import { letter } from "./lettering";
 import { popScale } from "./motion";
-import { islandShot } from "./shots";
+import { islandShot, measureScreen } from "./shots";
 import { theme } from "./theme";
 
 /** How long a speech bubble stays up, in seconds. */
@@ -55,7 +55,10 @@ export function Bubble({ text, reducedMotion }: BubbleProps) {
   const group = useRef<Group>(null);
   const { width: screenWidth, height: screenHeight } = useThree((state) => state.size);
   const density = useThree((state) => state.viewport.dpr);
-  const textPixels = FONT_SIZE * islandShot(islands[0], screenWidth, screenHeight).scale;
+  const textPixels = useMemo(
+    () => FONT_SIZE * islandShot(islands[0], measureScreen(screenWidth, screenHeight)).scale,
+    [screenWidth, screenHeight],
+  );
   const size = Math.max(1, MIN_TEXT_PIXELS / textPixels);
   const born = useRef<number | null>(null);
   const lettering = useMemo(

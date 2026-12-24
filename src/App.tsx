@@ -53,7 +53,10 @@ export function App() {
       <MotionConfig reducedMotion="user">
         <div className={`app${active < FIRST_DAY_SECTION ? " night" : ""}`}>
           <div className="stage" aria-hidden="true">
-            <img className="opening" src="/opening.avif" alt="" fetchPriority="high" />
+            <picture>
+              <source media="(max-aspect-ratio: 1/1)" srcSet="/opening-tall.avif" />
+              <img className="opening" src="/opening.avif" alt="" fetchPriority="high" />
+            </picture>
             <SceneBoundary>
               <Suspense fallback={null}>
                 {introDone && <Scene progress={progress} active={active} reducedMotion={reducedMotion} />}
@@ -188,14 +191,24 @@ function Meetings() {
 }
 
 function People() {
-  const { heading, members, membersNote } = content.people;
+  const { heading, members, membersNote, membersNoteLink } = content.people;
+  const { email } = content.join;
+  const [before, after] = membersNote.split(membersNoteLink);
   return (
     <Panel id="people" heading={heading}>
       {members.length > 0 ? (
         <Members members={members} />
       ) : (
         <Line>
-          <p>{membersNote}</p>
+          {email && after !== undefined ? (
+            <p>
+              {before}
+              <a href={`mailto:${email}`}>{membersNoteLink}</a>
+              {after}
+            </p>
+          ) : (
+            <p>{membersNote}</p>
+          )}
         </Line>
       )}
     </Panel>

@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react";
 import { MathUtils, type PerspectiveCamera } from "three";
 import { islands } from "./islands";
 import { damp } from "./motion";
-import { islandShot, openingShot } from "./shots";
+import { islandShot, measureScreen, openingShot } from "./shots";
 
 const { lerp, radToDeg } = MathUtils;
 
@@ -24,10 +24,10 @@ interface CameraRigProps {
 export function CameraRig({ progress, reducedMotion }: CameraRigProps) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const { width, height } = useThree((state) => state.size);
-  const shots = useMemo(
-    () => [openingShot(width, height), ...islands.map((island) => islandShot(island, width, height))],
-    [width, height],
-  );
+  const shots = useMemo(() => {
+    const screen = measureScreen(width, height);
+    return [openingShot(screen), ...islands.map((island) => islandShot(island, screen))];
+  }, [width, height]);
   const current = useRef(progress.get());
 
   useFrame((_, delta) => {

@@ -107,23 +107,26 @@ h3 {
 /*
  * A picture of the opening view, shown until the 3D world is ready to cover it. Its size and place
  * follow the same sums as openingShot in shots.ts, so the two line up on every screen. If the
- * opening view changes, the picture has to be taken again: see README.md.
+ * opening view changes, the pictures have to be taken again: see README.md.
  */
 .opening {
+  --below-title: min(200px, 44svh);
   position: absolute;
-  bottom: min(0px, 100cqh - 39.453cqw - min(200px, 44cqh));
+  top: calc(max(100svh - 39.453cqw, var(--below-title)) + 39.453cqw - 80cqw);
   left: 0;
   width: 100cqw;
   opacity: 0;
   transition: opacity 600ms ease;
 }
 
-@container (max-aspect-ratio: 1/1) {
+@media (max-aspect-ratio: 1/1) {
   .opening {
-    bottom: 0;
-    left: calc(90cqw - 141.434cqh);
-    width: 157.149cqh;
-    max-width: none;
+    --room: calc(100svh - 326px);
+    --focal: min(200cqw, var(--room) / 0.4);
+    --spare: max(0px, var(--room) - var(--focal) * 0.4);
+    top: calc(100svh - 96px - var(--focal) * 1.213 - var(--spare) * 0.3);
+    left: calc(50cqw - var(--focal) * 0.6);
+    width: calc(var(--focal) * 1.2);
   }
 }
 
@@ -241,9 +244,11 @@ h1 {
   margin-top: 20px;
 }
 
+/* The padding makes the links easy to tap, and the margin keeps it from spacing them out. */
 .link-row a {
   display: inline-block;
-  padding: 6px 0;
+  margin: -4px 0;
+  padding: 10px 0;
   font-weight: 600;
   text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   text-underline-offset: 5px;
@@ -553,17 +558,25 @@ h1 {
 @media (max-aspect-ratio: 1/1) {
   .pin {
     align-items: flex-end;
-    padding-top: 45svh;
   }
 
+  /*
+   * Spacing shrinks between 760px and 660px of height, so the longest panel still leaves the
+   * figures in view. It's measured in svh so nothing moves when the browser's toolbar hides.
+   */
   .panel {
     max-width: 600px;
     margin: 0 auto;
-    padding: 20px 20px 22px;
+    padding: clamp(14px, 14px + (100svh - 660px) * 0.06, 20px) 20px clamp(15px, 15px + (100svh - 660px) * 0.07, 22px);
   }
 
   h2 {
+    margin-bottom: clamp(6px, 6px + (100svh - 660px) * 0.06, 12px);
     font-size: 28px;
+  }
+
+  .activity {
+    padding: clamp(8px, 8px + (100svh - 660px) * 0.06, 14px) 0;
   }
 
   .timeline {
@@ -571,9 +584,87 @@ h1 {
   }
 
   .timeline a {
+    min-width: min(44px, 12vw);
     font-size: 13px;
   }
 
+}
+
+/* Phones held sideways, where height is scarce. */
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) {
+  :root {
+    --timeline-height: 48px;
+  }
+
+  .opening {
+    --below-title: 20svh;
+  }
+
+  .intro {
+    padding-top: 16px;
+  }
+
+  h1 {
+    font-size: 36px;
+  }
+
+  .intro p,
+  .intro .link-row {
+    margin-top: 6px;
+  }
+
+  .intro p {
+    font-size: 16px;
+  }
+
+  .pin {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .panel {
+    padding: 12px 20px 14px;
+  }
+
+  h2 {
+    margin-bottom: 6px;
+    font-size: 26px;
+  }
+
+  .activity {
+    display: grid;
+    grid-template-columns: 6em 1fr;
+    padding: 6px 0;
+  }
+
+  .activity h3 {
+    font-size: inherit;
+  }
+
+  .buttons {
+    margin-top: 12px;
+  }
+
+  .buttons > * {
+    flex-basis: 140px;
+    min-height: 44px;
+  }
+
+  .panel .link-row {
+    margin-top: 8px;
+  }
+
+  .timeline a {
+    padding-top: 4px;
+  }
+
+  .tube {
+    bottom: 7px;
+  }
+
+  .bead {
+    bottom: 4px;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

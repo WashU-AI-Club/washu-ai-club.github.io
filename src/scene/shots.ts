@@ -23,35 +23,78 @@ function lookFrom(position: Vector3, target: Vector3): Quaternion {
   return new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(position, target, UP));
 }
 
+/** The size of the canvas, and how much of its height is in view while a phone's toolbar is showing. */
+export interface Screen {
+  width: number;
+  height: number;
+  visible: number;
+}
+
+/**
+ * Measures the screen. A phone's toolbar covers the bottom of the canvas until it hides, so shots
+ * are composed for the part above it.
+ *
+ * @param width The canvas's width in pixels.
+ * @param height The canvas's height in pixels.
+ * @returns The screen.
+ */
+export function measureScreen(width: number, height: number): Screen {
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;height:100svh;visibility:hidden";
+  document.body.append(probe);
+  const visible = Math.min(probe.offsetHeight, height);
+  probe.remove();
+  return { width, height, visible };
+}
+
 /*
- * The opening shot was composed as a picture this many pixels wide, reaching this far above and
- * below its center.
+ * The wide opening shot was composed as a picture this many pixels wide, reaching this far above
+ * and below its center.
  */
 const PICTURE = { width: 2560, above: 550, below: 460, focal: 2588 };
 
 /**
- * Frames every island at once, along the bottom of the screen with open sky above for the title.
+ * Frames every island at once, below or beside the title.
  *
- * @param width The screen's width in pixels.
- * @param height The screen's height in pixels.
+ * @param screen The screen.
  * @returns The opening shot.
  */
-export function openingShot(width: number, height: number): Shot {
-  const tall = width <= height;
-  const zoom = tall ? (height * 0.62) / (PICTURE.above + PICTURE.below) : width / PICTURE.width;
-  // On tall screens only part of the picture fits, so it shows the nearest island on the right.
-  const centerX = tall ? (PICTURE.width / 2) * zoom - 0.9 * (PICTURE.width * zoom - width) : width / 2;
-  // On short screens the picture moves down, out of the text's way.
-  const top = Math.max(height - (PICTURE.above + PICTURE.below) * zoom, tall ? 0 : Math.min(200, height * 0.44));
+export function openingShot(screen: Screen): Shot {
+  // Any change here has to be made to the pictures in styles.css too: see README.md.
+  return screen.width <= screen.height ? tallOpeningShot(screen) : wideOpeningShot(screen);
+}
+
+function wideOpeningShot({ width, height, visible }: Screen): Shot {
+  const zoom = width / PICTURE.width;
+  // On short screens the picture moves down, out of the text's way, but not all the way out of view.
+  const top = Math.max(visible - (PICTURE.above + PICTURE.below) * zoom, visible <= 480 ? visible * 0.2 : Math.min(200, visible * 0.44));
   const position = new Vector3(0, 4.6, 34);
   const focal = PICTURE.focal * zoom;
   return {
     position,
     rotation: lookFrom(position, new Vector3(0, -0.6, 0)),
     focal,
-    shiftX: centerX - width / 2,
+    shiftX: 0,
     shiftY: top + PICTURE.above * zoom - height / 2,
     scale: focal / position.z,
+  };
+}
+
+/** Looks across the loop of islands from a corner, which stacks them down a tall screen. */
+function tallOpeningShot({ width, height, visible }: Screen): Shot {
+  const position = new Vector3(24.7, 11.7, 23.5);
+  const target = new Vector3(1, 0, -1);
+  // The islands reach from 0.187 above the target to 0.213 below it, times the focal length.
+  const room = visible - 326;
+  const focal = Math.min(width * 2, room / 0.4);
+  const spare = Math.max(0, room - focal * 0.4);
+  return {
+    position,
+    rotation: lookFrom(position, target),
+    focal,
+    shiftX: 0,
+    shiftY: visible - 96 - focal * 0.213 - spare * 0.3 - height / 2,
+    scale: focal / position.distanceTo(target),
   };
 }
 
@@ -60,16 +103,15 @@ export function openingShot(width: number, height: number): Shot {
  * above it on tall ones.
  *
  * @param island The island.
- * @param width The screen's width in pixels.
- * @param height The screen's height in pixels.
+ * @param screen The screen.
  * @returns The shot.
  */
-export function islandShot(island: IslandSpec, width: number, height: number): Shot {
+export function islandShot(island: IslandSpec, { width, height, visible }: Screen): Shot {
   // Matches the max-aspect-ratio query in styles.css.
   const tall = width <= height;
   const text = tall ? 0 : Math.min(TEXT_WIDTH + Math.min(width * 0.05, 80), width * 0.6);
-  const scale = Math.min((width - text) / (island.radius * 2 + 1.6), (tall ? height * 0.45 : height * 0.8) / (island.radius + 2.4));
-  const focal = height / 2 / Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
+  const scale = Math.min((width - text) / (island.radius * 2 + 1.6), (tall ? visible * 0.45 : visible * 0.8) / (island.radius + 2.4));
+  const focal = visible / 2 / Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
   const around = MathUtils.degToRad(island.around);
   const above = MathUtils.degToRad(DEGREES_ABOVE);
   const target = new Vector3(...island.position).add(new Vector3(0, 0.5, 0));
@@ -80,7 +122,7 @@ export function islandShot(island: IslandSpec, width: number, height: number): S
     rotation: lookFrom(position, target),
     focal,
     shiftX: text / 2,
-    shiftY: tall ? -height * 0.2 : height * 0.02,
+    shiftY: visible * (tall ? 0.3 : 0.52) - height / 2,
     scale,
   };
 }

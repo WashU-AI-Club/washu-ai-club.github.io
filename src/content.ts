@@ -77,6 +77,8 @@ export const content = {
     /** Such as { name: "Full Name", role: "President" }. While this is empty, the note shows instead. */
     members: [] as Member[],
     membersNote: "We're still building our team. If you'd like to help run the club, send us an email.",
+    /** The part of the note that opens a new email. It has to match the note's wording. */
+    membersNoteLink: "send us an email",
     bubbles: ["Hi!"],
   },
 

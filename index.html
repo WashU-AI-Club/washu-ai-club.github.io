@@ -17,7 +17,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="%URL%/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" as="image" type="image/avif" href="/opening.avif" fetchpriority="high" />
+    <link rel="preload" as="image" type="image/avif" href="/opening.avif" media="not all and (max-aspect-ratio: 1/1)" fetchpriority="high" />
+    <link rel="preload" as="image" type="image/avif" href="/opening-tall.avif" media="(max-aspect-ratio: 1/1)" fetchpriority="high" />
     <noscript>
       <!-- Without scripts, nothing would reveal the sections' text. -->
       <style>.panel > * { opacity: 1 !important; transform: none !important; filter: none !important; }</style>
