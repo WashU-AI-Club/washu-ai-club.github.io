@@ -86,6 +86,8 @@ h3 {
   position: fixed;
   inset: 0;
   height: 100lvh;
+  overflow: hidden;
+  container-type: size;
   background: linear-gradient(#71acf7, #d2e7fd);
 }
 
@@ -102,6 +104,38 @@ h3 {
   opacity: 1;
 }
 
+/*
+ * A picture of the opening view, shown until the 3D world is ready to cover it. Its size and place
+ * follow the same sums as openingShot in shots.ts, so the two line up on every screen. If the
+ * opening view changes, the picture has to be taken again: see README.md.
+ */
+.opening {
+  position: absolute;
+  bottom: min(0px, 100cqh - 39.453cqw - min(200px, 44cqh));
+  left: 0;
+  width: 100cqw;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+@container (max-aspect-ratio: 1/1) {
+  .opening {
+    bottom: 0;
+    left: calc(90cqw - 141.434cqh);
+    width: 157.149cqh;
+    max-width: none;
+  }
+}
+
+.night .opening {
+  opacity: 1;
+}
+
+/* A link straight to another section shouldn't show the opening view first. */
+.app:has(section:target:not(#home)) .opening {
+  display: none;
+}
+
 /* Above the night gradient, which fades away under it. */
 .stage > div {
   position: relative;
@@ -113,7 +147,7 @@ h3 {
 
 .stage canvas {
   display: block;
-  animation: fade-in 600ms ease both;
+  animation: fade-in 200ms ease both;
 }
 
 @keyframes fade-in {
@@ -164,13 +198,13 @@ section:last-child {
 
 /* Each line of the opening text trails the one before it. */
 .intro > * {
-  animation: reveal 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: reveal 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .intro > h1 {
   --rise: 28px;
   --blur: 10px;
-  animation-duration: 700ms;
+  animation-duration: 450ms;
 }
 
 .intro > :nth-child(2) {

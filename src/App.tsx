@@ -53,6 +53,7 @@ export function App() {
       <MotionConfig reducedMotion="user">
         <div className={`app${active < FIRST_DAY_SECTION ? " night" : ""}`}>
           <div className="stage" aria-hidden="true">
+            <img className="opening" src="/opening.avif" alt="" fetchPriority="high" />
             <SceneBoundary>
               <Suspense fallback={null}>
                 {introDone && <Scene progress={progress} active={active} reducedMotion={reducedMotion} />}
