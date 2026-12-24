@@ -1,4 +1,4 @@
-import { Cloud, Clouds, Environment, Lightformer } from "@react-three/drei";
+import { Cloud, Clouds } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, type RefObject } from "react";
 import {
@@ -14,6 +14,7 @@ import {
   type HemisphereLight,
 } from "three";
 import { cloudPuff } from "./puff";
+import { Reflections } from "./Reflections";
 import { dawn, day, night, type Mood, type Vec3 } from "./theme";
 
 const VERTEX = `
@@ -145,12 +146,7 @@ export function Atmosphere({ nightness }: AtmosphereProps) {
       </mesh>
       <hemisphereLight ref={hemisphere} />
       <directionalLight ref={sun} position={[-8, 14, 9]} />
-      <Environment resolution={256} frames={1} environmentIntensity={0.35}>
-        {/* Without a colored backdrop, the glossy figures would have dark edges. */}
-        <color attach="background" args={["#CFE2FA"]} />
-        <Lightformer form="rect" intensity={2} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[12, 12, 1]} />
-        <Lightformer form="ring" intensity={1.4} color="#86CAF5" position={[-6, 2, 4]} scale={4} target={[0, 0, 0]} />
-      </Environment>
+      <Reflections />
       <Clouds ref={clouds} material={CloudMaterial} texture={puff} limit={sea.length * 8} frustumCulled={false}>
         {sea.map(({ at, volume }, index) => (
           <Cloud

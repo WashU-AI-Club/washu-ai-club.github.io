@@ -19,12 +19,6 @@ export const revealLine: Variants = {
   shown: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.5, ease: SMOOTH_OUT } },
 };
 
-/** The page title's version of `revealLine`, with movement in proportion to its size. */
-export const revealTitle: Variants = {
-  hidden: { opacity: 0, y: 28, filter: "blur(10px)" },
-  shown: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.7, ease: SMOOTH_OUT } },
-};
-
 export const textSwap = {
   initial: { opacity: 0, y: 4, filter: "blur(2px)" },
   animate: { opacity: 1, y: 0, filter: "blur(0px)" },

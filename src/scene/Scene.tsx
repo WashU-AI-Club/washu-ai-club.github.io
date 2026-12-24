@@ -1,5 +1,5 @@
 import { PerformanceMonitor } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import type { MotionValue } from "motion/react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import type { Group } from "three";
@@ -11,6 +11,7 @@ import { Figure } from "./Figure";
 import { Island } from "./Island";
 import { islands, lonelyTile, NEWCOMER, newcomerSpot } from "./islands";
 import { damp } from "./motion";
+import { Stage } from "./Stage";
 import { theme } from "./theme";
 
 const PAUSE_SECONDS = 0.9;
@@ -115,11 +116,11 @@ function World({ progress, active, reducedMotion }: SceneProps) {
 export default function Scene(props: SceneProps) {
   const [quality, setQuality] = useState(1);
   return (
-    <Canvas camera={{ near: 1, far: 220 }} dpr={Math.min(Math.max(window.devicePixelRatio, 1.5), 2) * quality}>
+    <Stage dpr={Math.min(Math.max(window.devicePixelRatio, 1.5), 2) * quality}>
       <PerformanceMonitor onDecline={() => setQuality((value) => Math.max(0.5, value - 0.2))} />
       <Suspense fallback={null}>
         <World {...props} />
       </Suspense>
-    </Canvas>
+    </Stage>
   );
 }

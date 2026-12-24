@@ -1,18 +1,17 @@
 import { domAnimation, LazyMotion, MotionConfig } from "motion/react";
-import * as m from "motion/react-m";
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { content, sections, type SiteLink } from "./content";
 import { calendarFile, longDate, shortDate, upcomingMeetings } from "./meetings";
 import { ArrowLink } from "./ui/ArrowLink";
 import { CopyButton } from "./ui/CopyButton";
 import { Members } from "./ui/Members";
-import { revealGroup, revealLine, revealTitle } from "./ui/motion";
 import { Line, Panel } from "./ui/Panel";
 import { Timeline } from "./ui/Timeline";
 import { usePrefersReducedMotion } from "./ui/usePrefersReducedMotion";
 import { useScrollProgress } from "./ui/useScrollProgress";
 
-const Scene = lazy(() => import("./scene/Scene"));
+const loadScene = () => import("./scene/Scene");
+const Scene = lazy(loadScene);
 const readyLinks: SiteLink[] = content.join.links.filter((link) => link.url);
 const SECTION_IDS = sections.map((section) => section.id);
 const FIRST_DAY_SECTION = SECTION_IDS.indexOf("meetings");
@@ -54,12 +53,11 @@ export function App() {
       <MotionConfig reducedMotion="user">
         <div className={`app${active < FIRST_DAY_SECTION ? " night" : ""}`}>
           <div className="stage" aria-hidden="true">
-            
-              <SceneBoundary>
-                <Suspense fallback={null}>
-                  {introDone && <Scene progress={progress} active={active} reducedMotion={reducedMotion} />}
-                </Suspense>
-              </SceneBoundary>
+            <SceneBoundary>
+              <Suspense fallback={null}>
+                {introDone && <Scene progress={progress} active={active} reducedMotion={reducedMotion} />}
+              </Suspense>
+            </SceneBoundary>
           </div>
           <Timeline progress={progress} active={active} reducedMotion={reducedMotion} />
           <main>
@@ -89,17 +87,25 @@ function LinkRow({ links }: { links: SiteLink[] }) {
   );
 }
 
-/** The opening screen. Calls `onShown` once its text has appeared. */
+/**
+ * The opening screen. Its text appears through CSS, so it doesn't wait for this script. Calls
+ * `onShown` once all of it is showing.
+ */
 function Home({ onShown }: { onShown: () => void }) {
+  const intro = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    void loadScene().catch(() => {});
+    const entrances = intro.current?.getAnimations({ subtree: true }) ?? [];
+    void Promise.allSettled(entrances.map((entrance) => entrance.finished)).then(onShown);
+  }, []);
+
   return (
     <section id="home">
-      <m.div className="intro" variants={revealGroup} initial="hidden" animate="shown" onAnimationComplete={onShown}>
-        <m.h1 variants={revealTitle}>{content.name}</m.h1>
-        <m.p variants={revealLine}>{content.home.tagline}</m.p>
-        <m.div variants={revealLine}>
-          <LinkRow links={readyLinks} />
-        </m.div>
-      </m.div>
+      <div className="intro" ref={intro}>
+        <h1>{content.name}</h1>
+        <p>{content.home.tagline}</p>
+        <LinkRow links={readyLinks} />
+      </div>
     </section>
   );
 }
@@ -134,7 +140,10 @@ function Activities() {
 /** The next meeting, then a few later ones. With none planned, it points to where dates are posted. */
 function Meetings() {
   const { heading, list, schedule, calendarButton, none } = content.meetings;
-  const [next, ...later] = upcomingMeetings(list);
+  /* Starts from when the site was built, to match its HTML, then moves on to the current time. */
+  const [now, setNow] = useState(() => new Date(BUILT_AT));
+  useEffect(() => setNow(new Date()), []);
+  const [next, ...later] = upcomingMeetings(list, now);
   return (
     <Panel id="meetings" heading={heading}>
       {schedule && (
@@ -144,7 +153,8 @@ function Meetings() {
       )}
       {next ? (
         <Line className="next-meeting">
-          <h3>{longDate(next)}</h3>
+          {/* Browsers differ in which kind of space they put before "PM". */}
+          <h3 suppressHydrationWarning>{longDate(next)}</h3>
           <p>{next.topic}</p>
           <p className="place">{next.place}</p>
         </Line>

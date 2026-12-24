@@ -20,7 +20,8 @@ export function Timeline({ progress, active, reducedMotion }: TimelineProps) {
   const nav = useRef<HTMLElement>(null);
   const smooth = useSpring(progress, { stiffness: 380, damping: 40 });
   const source = reducedMotion ? progress : smooth;
-  const bead = useMotionValue("0px");
+  /* Off screen until the links have been measured. */
+  const bead = useMotionValue("-100px");
 
   useEffect(() => {
     const links = [...(nav.current?.querySelectorAll("a") ?? [])];

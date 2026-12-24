@@ -1,5 +1,3 @@
-import fontUrl from "@fontsource/selawik/files/selawik-latin-400-normal.woff?url";
-
 export type Vec3 = [number, number, number];
 
 /** The colors and light levels of the sky at one time of day. */
@@ -61,5 +59,4 @@ export const theme = {
   bubbleOutline: "#BFE0F5",
   bubbleText: "#12314F",
   shadow: "#0B2A4A",
-  font: fontUrl,
 };

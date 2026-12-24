@@ -1,7 +1,9 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { createServer, defineConfig, type Plugin } from "vite";
 import { content, SITE_URL } from "./src/content.ts";
 import { calendarEvent, calendarFile } from "./src/meetings.ts";
+
+const DEFINE = { BUILT_AT: JSON.stringify(new Date().toISOString()) };
 
 /**
  * Fills the page title and description in index.html from the content file, so crawlers
@@ -23,20 +25,72 @@ function fillMetadata(): Plugin {
 }
 
 /**
- * Downloads the 3D scene's code early without running it. The page starts the scene only after
- * the title has appeared, since running that much code would make the title stutter.
+ * Writes the finished page into the built index.html, with its styles, so it shows as soon as
+ * that one file arrives. React takes over the same page once its code has loaded.
  *
  * @returns The Vite plugin.
  */
-function preloadScene(): Plugin {
+function prerenderPage(): Plugin {
   return {
-    name: "preload-scene",
+    name: "prerender-page",
+    apply: "build",
     transformIndexHtml: {
       order: "post",
-      handler: (_, { bundle }) =>
-        Object.values(bundle ?? {})
-          .filter((file) => file.type === "chunk" && file.name === "Scene")
-          .map((file) => ({ tag: "link", attrs: { rel: "modulepreload", crossorigin: true, href: `/${file.fileName}` }, injectTo: "head" })),
+      async handler(html) {
+        const server = await createServer({
+          configFile: false,
+          plugins: [react()],
+          define: DEFINE,
+          server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+          appType: "custom",
+          logLevel: "error",
+        });
+        try {
+          const { prerender } = await server.ssrLoadModule("/src/prerender.tsx");
+          return html.replace('<div id="root"></div>', () => `<div id="root">${prerender()}</div>`);
+        } finally {
+          await server.close();
+        }
+      },
+    },
+  };
+}
+
+/**
+ * Puts the styles in the page itself and orders the downloads: the fonts the opening screen uses
+ * come first, and the 3D scene's code comes last, since the scene waits for the title anyway.
+ *
+ * @returns The Vite plugin.
+ */
+function orderDownloads(): Plugin {
+  return {
+    name: "order-downloads",
+    apply: "build",
+    enforce: "post",
+    transformIndexHtml: {
+      order: "post",
+      handler(html, { bundle = {} }) {
+        const files = Object.values(bundle);
+        const styles = files.flatMap((file) => (file.type === "asset" && file.fileName.endsWith(".css") ? [String(file.source)] : []));
+        const fonts = files.filter((file) => file.fileName.endsWith(".woff2"));
+        const scenes = files.filter((file) => file.type === "chunk" && file.name === "Scene");
+        return {
+          html: html.replace(/\s*<link rel="stylesheet"[^>]*>/g, ""),
+          tags: [
+            { tag: "style", children: styles.join(""), injectTo: "head" },
+            ...fonts.map(({ fileName }) => ({
+              tag: "link",
+              attrs: { rel: "preload", as: "font", type: "font/woff2", crossorigin: true, href: `/${fileName}` },
+              injectTo: "head" as const,
+            })),
+            ...scenes.map(({ fileName }) => ({
+              tag: "link",
+              attrs: { rel: "modulepreload", crossorigin: true, fetchpriority: "low", href: `/${fileName}` },
+              injectTo: "head" as const,
+            })),
+          ],
+        };
+      },
     },
   };
 }
@@ -68,6 +122,7 @@ function calendarFiles(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), fillMetadata(), preloadScene(), calendarFiles()],
+  define: DEFINE,
+  plugins: [react(), fillMetadata(), prerenderPage(), orderDownloads(), calendarFiles()],
   build: { chunkSizeWarningLimit: 1500 },
 });
