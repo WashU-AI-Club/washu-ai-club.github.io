@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#3396f4"/><stop offset="1" stop-color="#d4eafe"/></linearGradient>
+    <linearGradient id="jelly" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#8fd3ff"/></linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="8" fill="url(#sky)"/>
+  <circle cx="16" cy="9.5" r="4.5" fill="url(#jelly)"/>
+  <rect x="10" y="14.5" width="12" height="14" rx="6" fill="url(#jelly)"/>
+</svg>
